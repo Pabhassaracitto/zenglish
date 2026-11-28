@@ -1,6 +1,22 @@
 # ZenGlish — bàn giao cho phiên/agent tiếp theo
 
-Cập nhật: **22/10/2026** (mục 0-quinquies). Đọc cùng [Kanban](KANBAN.md), [plan](IMPLEMENTATION_PLAN.md) và [content audit](CONTENT_AUDIT.md).
+Cập nhật: **28/11/2026** (mục 0-sexies). Đọc cùng [Kanban](KANBAN.md), [plan](IMPLEMENTATION_PLAN.md) và [content audit](CONTENT_AUDIT.md).
+
+## 0-sexies. ZEN-020 — khôi phục nguồn tiến độ hợp nhất ZEN-008 bị PR #7 hoàn tác — 28/11/2026
+
+**Bối cảnh:** PR #7 (`69b4663`) lùi 5 file mã nguồn về trạng thái trước ZEN-008, làm sống lại lỗi "hai nguồn tiến độ" (các key rời `completed_lesson_ids`… trong `UserSessionService` song song key canonical `userprofile`) và lỗi Home trống khi bài gợi ý đã hoàn thành. Phần cờ duyệt ZEN-009 đã khôi phục ở PR #10; phần nguồn tiến độ là thẻ ZEN-020 (P0) — lượt này làm nốt.
+
+**Đã làm (đối chiếu ba điểm `5306bbb` ↔ `69b4663` ↔ `f85fda8`, không hoàn tác bất kỳ thay đổi nào sau PR #7):**
+
+- Khôi phục nguyên bản `5306bbb` (4 file này không bị main sửa sau PR #7 — kiểm bằng `git diff 69b4663 f85fda8` = rỗng): `user_session_service.dart` (facade — mọi đọc/ghi qua `ProgressStore`, key rời cũ chỉ đọc một lần trong `migrateIfNeeded()`), `user_profile_provider.dart` (notifier dùng `ProgressStore`, thêm `markLessonInProgress`), `home_provider.dart` (Home duyệt toàn thư viện qua `resolveNextEntry` — hết cảnh trả `null` khi bài gợi ý đã xong), `lesson_provider.dart` (mở bài → `markLessonInProgress`).
+- `catalog_provider.dart`: chèn lại hàm thuần `resolveNextEntry` vào **bản hiện hành** (giữ nguyên `nextPrerequisite` của ZEN-021).
+- `catalog_provider_test.dart`: nối lại 3 test ZEN-008 vào bản hiện hành (giữ các test ZEN-021).
+- **Không** khôi phục (cố ý — thuộc phần PR #7 giữ lại, ngoài phạm vi "nguồn tiến độ"): route `/settings` trong `app_router.dart`, gear Home mở Settings trong `home_header.dart`, nút Nghe/Dừng trong `lesson_screen.dart`/`pattern_stage.dart`. `progress_store.dart` chưa từng bị xóa nên không đụng tới.
+- API facade phủ đủ mọi call-site trên main hiện hành: `init()` (main.dart, widget_test), `loadUserProfile()` (catalog_provider, home_provider), `silentMode`/`setSilentMode` (home_provider), `clearSession()` (settings_screen).
+
+**Kiểm tra tại sandbox (không có Flutter SDK — gate CI là căn cứ cho Dart):** Python 13/13 test đạt; `validate_content.py` PASS (8 bài); cân bằng ngoặc/khối 6 file Dart đã sửa; grep xác nhận không call-site nào dùng API cũ đã bỏ.
+
+**Điểm tiếp tục:** (1) gate `Quality checks` xanh trên PR → merge → xác nhận trên main; (2) nghiệm thu thiết bị 3 hành vi ZEN-008: Home không trống khi bài gợi ý đã hoàn thành; mở bài → bài vào `inProgress` và Home ưu tiên bài đang dở; máy beta cũ (key rời) migrate một lần không mất tiến độ; (3) việc cũ còn lại: ZEN-019/010 (đối chiếu dataset HF, QC phát âm Pāḷi — dùng `docs/TTS_PRODUCTION_PROMPT.md`), ZEN-011 (nghiệm thu APK); lộ trình mở rộng ngôn ngữ: `docs/I18N_ROADMAP.md` (ZEN-022+ khi luồng chính ổn định).
 
 ## 0-quinquies. Audit A1: audio theo từng hội thoại + bỏ mã bài khỏi gợi ý tiên quyết (ZEN-021) — 22/10/2026
 
